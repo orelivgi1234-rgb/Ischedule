@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>שיבוץ טיסות אל על</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --elal-blue: #003399;
+  --elal-light: #0044cc;
+  --elal-sky: #e8f0ff;
+  --elal-sky2: #d0e2ff;
+  --elal-gold: #c8a84b;
+  --elal-white: #ffffff;
+  --elal-dark: #001a5c;
+  --text: #001a5c;
+  --text-muted: #5566aa;
+  --border: #b8caf0;
+  --radius: 16px;
+  --shadow: 0 4px 24px rgba(0,51,153,0.13);
+}
+
+- { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+font-family: ‘Heebo’, sans-serif;
+background: #e8f0ff;
+color: var(–text);
+min-height: 100vh;
+position: relative;
+overflow-x: hidden;
+}
+
+/* ── plane background ── */
+.bg-plane {
+position: fixed;
+top: 0; left: 0; right: 0; bottom: 0;
+z-index: 0;
+pointer-events: none;
+overflow: hidden;
+}
+.bg-plane svg {
+position: absolute;
+bottom: -60px;
+left: -80px;
+width: 780px;
+opacity: 0.055;
+transform: rotate(-12deg);
+}
+
+.content {
+position: relative;
+z-index: 1;
+padding: 0 0 40px;
+}
+
+/* ── header ── */
+.header {
+background: var(–elal-blue);
+padding: 28px 24px 36px;
+text-align: center;
+position: relative;
+overflow: hidden;
+}
+.header::after {
+content: ‘’;
+position: absolute;
+bottom: 0; left: 0; right: 0;
+height: 18px;
+background: #e8f0ff;
+border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.header-logo {
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 12px;
+margin-bottom: 10px;
+}
+.header-logo .ly-badge {
+background: var(–elal-gold);
+color: var(–elal-dark);
+font-size: 1.1rem;
+font-weight: 900;
+padding: 4px 14px;
+border-radius: 6px;
+letter-spacing: 2px;
+}
+.header h1 {
+font-size: 1.65rem;
+font-weight: 800;
+color: white;
+letter-spacing: -0.5px;
+}
+.header p {
+color: rgba(255,255,255,0.72);
+font-size: 0.88rem;
+margin-top: 4px;
+}
+
+/* ── main body ── */
+.body-wrap {
+padding: 24px 16px 0;
+max-width: 1200px;
+margin: 0 auto;
+}
+
+/* ── upload zone ── */
+.upload-zone {
+border: 2px dashed var(–border);
+border-radius: var(–radius);
+padding: 44px 24px;
+text-align: center;
+cursor: pointer;
+transition: all 0.2s;
+background: white;
+margin-bottom: 24px;
+box-shadow: var(–shadow);
+}
+.upload-zone:hover, .upload-zone.dragover {
+border-color: var(–elal-blue);
+background: var(–elal-sky);
+}
+.upload-icon { font-size: 2.6rem; margin-bottom: 10px; }
+.upload-zone h3 { font-size: 1.05rem; font-weight: 700; color: var(–text); margin-bottom: 5px; }
+.upload-zone p { color: var(–text-muted); font-size: 0.85rem; }
+#fileInput { display: none; }
+
+/* ── stats ── */
+.stats-bar {
+display: flex;
+gap: 12px;
+margin-bottom: 20px;
+flex-wrap: wrap;
+}
+.stat {
+background: white;
+border: 1px solid var(–border);
+border-radius: 12px;
+padding: 12px 16px;
+flex: 1;
+min-width: 110px;
+text-align: center;
+box-shadow: var(–shadow);
+}
+.stat-num { font-size: 1.7rem; font-weight: 900; color: var(–elal-blue); }
+.stat-label { font-size: 0.73rem; color: var(–text-muted); margin-top: 2px; font-weight: 500; }
+
+/* ── top actions ── */
+.top-actions { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+.search-wrap { flex: 1; min-width: 200px; }
+.search-wrap input {
+width: 100%;
+background: white;
+border: 1.5px solid var(–border);
+border-radius: 10px;
+padding: 10px 14px;
+color: var(–text);
+font-family: ‘Heebo’, sans-serif;
+font-size: 0.9rem;
+outline: none;
+transition: border-color 0.15s;
+box-shadow: var(–shadow);
+}
+.search-wrap input:focus { border-color: var(–elal-blue); }
+
+/* ── buttons ── */
+.btn {
+display: inline-flex; align-items: center; gap: 7px;
+padding: 10px 18px; border-radius: 10px; border: none;
+cursor: pointer; font-family: ‘Heebo’, sans-serif;
+font-size: 0.88rem; font-weight: 700; transition: all 0.15s;
+}
+.btn-blue { background: var(–elal-blue); color: white; }
+.btn-blue:hover { background: var(–elal-dark); }
+.btn-outline { background: white; color: var(–elal-blue); border: 1.5px solid var(–elal-blue); }
+.btn-outline:hover { background: var(–elal-sky); }
+.btn-green { background: #1a9e4a; color: white; }
+.btn-green:hover { background: #157a3a; }
+.btn-sm { padding: 6px 13px; font-size: 0.8rem; }
+
+/* ── cards grid ── */
+.cards-grid {
+display: grid;
+grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+gap: 18px;
+}
+
+/* ── boarding pass card ── */
+.card {
+background: white;
+border-radius: var(–radius);
+overflow: hidden;
+box-shadow: var(–shadow);
+border: 1px solid var(–border);
+transition: transform 0.15s, box-shadow 0.15s;
+position: relative;
+}
+.card:hover { transform: translateY(-3px); box-shadow: 0 10px 36px rgba(0,51,153,0.18); }
+
+/* top blue strip */
+.card-header {
+background: linear-gradient(135deg, var(–elal-dark), var(–elal-blue));
+padding: 14px 16px 12px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
+}
+.card-name { font-weight: 800; font-size: 1rem; color: white; letter-spacing: -0.3px; }
+.badge {
+font-size: 0.7rem; font-weight: 700; padding: 3px 9px;
+border-radius: 20px; white-space: nowrap;
+}
+.badge-rc { background: var(–elal-gold); color: var(–elal-dark); }
+.badge-trainee-rc { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4); }
+.badge-coordinator { background: #e0f4ea; color: #1a6b38; }
+.badge-guard { background: #fff3e0; color: #a05a00; }
+.badge-crew { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); }
+.badge-tsa { background: #fce4ec; color: #880e4f; }
+
+/* boarding pass perforated separator */
+
+/* body */
+.card-body { padding: 12px 16px 8px; }
+
+.entry-row {
+display: flex;
+align-items: center;
+gap: 10px;
+padding: 7px 0;
+border-bottom: 1px solid var(–elal-sky2);
+font-size: 0.875rem;
+}
+.entry-row:last-child { border-bottom: none; }
+
+.flight-pill {
+background: var(–elal-sky);
+color: var(–elal-blue);
+font-weight: 800;
+font-size: 0.78rem;
+padding: 3px 9px;
+border-radius: 20px;
+min-width: 68px;
+text-align: center;
+letter-spacing: 0.3px;
+flex-shrink: 0;
+}
+.entry-role { font-weight: 600; color: var(–text); flex: 1; }
+.entry-note { color: var(–text-muted); font-size: 0.8rem; }
+.note-row {
+padding: 4px 0 6px 0;
+font-size: 0.8rem;
+color: var(–text-muted);
+font-style: italic;
+padding-right: 78px;
+}
+
+/* preview & editor */
+.msg-preview {
+background: var(–elal-sky);
+border: 1px solid var(–border);
+border-radius: 10px;
+padding: 12px;
+font-size: 0.85rem;
+line-height: 1.8;
+white-space: pre-wrap;
+direction: rtl;
+text-align: right;
+margin-top: 10px;
+display: none;
+color: var(–text);
+}
+.msg-editor {
+width: 100%; min-height: 80px;
+background: var(–elal-sky);
+border: 1.5px solid var(–elal-blue);
+border-radius: 10px;
+padding: 12px;
+font-size: 0.85rem;
+line-height: 1.8;
+direction: rtl; text-align: right;
+font-family: ‘Heebo’, sans-serif;
+color: var(–text);
+resize: vertical; outline: none;
+display: none; margin-top: 10px;
+}
+
+.card-footer {
+padding: 10px 16px 12px;
+display: flex;
+gap: 7px;
+flex-wrap: wrap;
+border-top: 1px solid var(–border);
+}
+
+/* ── toast ── */
+.toast {
+position: fixed; bottom: 24px; left: 50%;
+transform: translateX(-50%) translateY(80px);
+background: var(–elal-blue); color: white;
+padding: 12px 24px; border-radius: 10px;
+font-weight: 700; font-size: 0.9rem;
+transition: transform 0.3s; z-index: 999; pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+#results { display: none; }
+.error-msg {
+background: #fff0f0; border: 1px solid #ffb3b3; color: #c0392b;
+padding: 14px 18px; border-radius: 10px; margin-bottom: 16px; font-size: 0.9rem;
+}
+.empty { text-align: center; padding: 60px; color: var(–text-muted); }
+.empty-icon { font-size: 3rem; margin-bottom: 12px; }
+
+</style>
+</head>
+<body>
+
+<!-- plane SVG background -->
+
+<div class="bg-plane">
+  <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg" fill="#003399">
+    <!-- fuselage -->
+    <ellipse cx="400" cy="300" rx="320" ry="68" />
+    <!-- nose -->
+    <path d="M720 300 Q800 290 800 300 Q800 310 720 300Z"/>
+    <!-- tail -->
+    <path d="M80 300 Q50 280 30 260 L60 295 L30 340 Q50 320 80 300Z"/>
+    <!-- wings -->
+    <path d="M380 300 L480 160 L540 165 L450 300Z"/>
+    <path d="M380 300 L480 440 L540 435 L450 300Z"/>
+    <!-- tail fins -->
+    <path d="M110 295 L140 220 L175 235 L155 295Z"/>
+    <path d="M110 305 L140 380 L175 365 L155 305Z"/>
+    <!-- engines -->
+    <ellipse cx="475" cy="178" rx="22" ry="11"/>
+    <ellipse cx="475" cy="422" rx="22" ry="11"/>
+    <!-- windows -->
+    <rect x="200" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="240" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="280" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="320" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="360" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="400" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="440" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="480" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="520" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="560" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="600" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="640" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+    <rect x="680" y="280" width="18" height="12" rx="4" fill="white" opacity="0.6"/>
+  </svg>
+</div>
+
+<div class="content">
+  <!-- header -->
+  <div class="header">
+  <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;" viewBox="0 0 400 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- Gold: shorter triangle, fades quickly -->
+      <linearGradient id="gGold" x1="0" y1="200" x2="130" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#c8a84b" stop-opacity="0.9"/>
+        <stop offset="45%" stop-color="#c8a84b" stop-opacity="0.3"/>
+        <stop offset="100%" stop-color="#c8a84b" stop-opacity="0"/>
+      </linearGradient>
+      <!-- Dot pattern -->
+      <pattern id="dots" x="0" y="0" width="18" height="18" patternUnits="userSpaceOnUse">
+        <circle cx="5" cy="5" r="4.5" fill="#003399" opacity="0.55"/>
+        <circle cx="14" cy="13" r="3" fill="#001a5c" opacity="0.35"/>
+      </pattern>
+      <!-- Smaller gold mask — shorter diagonal -->
+      <mask id="goldMask">
+        <polygon points="0,200 0,0 140,0 0,200" fill="white"/>
+      </mask>
+      <!-- Israel: smaller triangle top-right -->
+      <mask id="israelMask">
+        <polygon points="400,0 400,200 270,200 400,0" fill="white"/>
+      </mask>
+      <!-- Israel inner fade so it dissolves toward center -->
+      <linearGradient id="gIsraelFade" x1="400" y1="100" x2="270" y2="100" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="white" stop-opacity="1"/>
+        <stop offset="100%" stop-color="white" stop-opacity="0"/>
+      </linearGradient>
+      <mask id="israelFadeMask">
+        <rect x="0" y="0" width="400" height="200" fill="url(#gIsraelFade)"/>
+      </mask>
+    </defs>
+
+```
+<!-- GOLD SIDE -->
+<rect x="0" y="0" width="400" height="200" fill="url(#gGold)" mask="url(#goldMask)"/>
+<rect x="0" y="0" width="400" height="200" fill="url(#dots)" mask="url(#goldMask)" opacity="0.8"/>
+
+<!-- ISRAEL FLAG SIDE — subtle, thin lines -->
+<g mask="url(#israelMask)" opacity="0.22">
+  <g mask="url(#israelFadeMask)">
+    <!-- top thin stripe -->
+    <rect x="0" y="38" width="400" height="16" fill="white"/>
+    <!-- bottom thin stripe -->
+    <rect x="0" y="146" width="400" height="16" fill="white"/>
+    <!-- Star of David — smaller, thinner -->
+    <g transform="translate(368,100)" stroke="white" stroke-width="5" fill="none">
+      <polygon points="0,-24 20,12 -20,12"/>
+      <polygon points="0,24 20,-12 -20,-12"/>
+    </g>
+  </g>
+</g>
+```
+
+  </svg>
+
+```
+<h1 style="font-size:1.8rem;font-weight:900;color:white;letter-spacing:-0.5px;margin-bottom:6px;position:relative;z-index:1;">דלפק 77 אל על</h1>
+<h1 style="position:relative;z-index:1;">שיבוץ טיסות</h1>
+<p style="position:relative;z-index:1;">העלה קובץ אקסל וקבל הודעות ווצאפ מוכנות לשליחה</p>
+```
+
+  </div>
+
+  <div class="body-wrap">
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+      <div class="upload-icon">📂</div>
+      <h3>לחץ להעלאת קובץ אקסל</h3>
+      <p>או גרור קובץ לכאן · דוח שיבוץ טיסות המראות</p>
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+    </div>
+
+```
+<div id="errorMsg" class="error-msg" style="display:none"></div>
+
+<div id="results">
+  <div class="stats-bar" id="statsBar"></div>
+  <div class="top-actions">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="🔍 חיפוש לפי שם..." oninput="filterCards()">
+    </div>
+    <button class="btn btn-outline" onclick="openStats()">📊 מצב טיסות</button>
+  </div>
+  <div class="cards-grid" id="cardsGrid"></div>
+</div>
+```
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const uploadZone = document.getElementById('uploadZone');
+const fileInput  = document.getElementById('fileInput');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) processFile(e.target.files[0]); });
+
+let allPeople = [];
+let allFlightTimes = {};
+let clockInterval = null;
+
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const sheetName = wb.SheetNames.find(n => n.includes('המראות'));
+      if (!sheetName) { showError('לא נמצא גיליון "דוח שיבוץ טיסות - המראות" בקובץ'); return; }
+      const ws  = wb.Sheets[sheetName];
+      const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      parseAndRender(raw);
+    } catch(err) { showError('שגיאה בקריאת הקובץ: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function findHeaderRow(rows) {
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].map(c => String(c).trim());
+    if (r.some(c => c.includes('טיסה')) && r.some(c => /ר.{0,2}צ/.test(c))) return i;
+  }
+  return -1;
+}
+
+function findSheetDate(rows) {
+  // Look for DD.MM.YYYY or DD/MM/YYYY in first 10 rows
+  for (let i = 0; i < Math.min(10, rows.length); i++) {
+    for (const cell of rows[i]) {
+      const s = String(cell).trim();
+      const m = s.match(/(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+      if (m) {
+        // Return as Date object (day, month-1, year)
+        return new Date(parseInt(m[3]), parseInt(m[2]) - 1, parseInt(m[1]));
+      }
+    }
+  }
+  return new Date(); // fallback to today
+}
+
+function parseCell(raw, isRC) {
+  let text = String(raw || '').trim();
+  if (!text) return null;
+  text = text.replace(/^\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\s*/, '').trim();
+  if (!text) return null;
+
+  // Extract all parenthetical groups
+  const allParens = [...text.matchAll(/\(([^)]+)\)/g)].map(m => m[1].trim());
+  // Markers that identify a person type but are NOT roles
+  // Pure markers = shown in header only, not role
+  const isMarker = p => /^[טס]['׳]?$/.test(p) || /^סיירת$/.test(p);
+  // Role content = first paren that is NOT a pure marker
+  const parenContent = allParens.find(p => !isMarker(p)) || '';
+  // Capture marker if exists
+  const markerContent = allParens.find(p => isMarker(p)) || '';
+  const quoteM = text.match(/[""״]([^""״]+)[""״]/);
+  const quoteContent = quoteM ? quoteM[1].trim() : '';
+
+  let role;
+  if (!isRC) {
+    role = 'דייל';
+    // Check parens for שומר even in crew column
+    if (parenContent) {
+      if (/^שומרת$/.test(parenContent)) role = 'שומרת';
+      else if (/^שומר$/.test(parenContent)) role = 'שומר';
+    }
+  } else {
+    if (!parenContent) {
+      role = 'ר״צ';
+    } else if (/מתאמת?\s*תורים|^מתאמת?$|^מת$|^מתאם$/i.test(parenContent)) role = 'מתאם/ת תורים';
+    else if (/מפקח|פיקוח|TSA/i.test(parenContent)) {
+      const gateM = parenContent.match(/(?:מפקח[ת]?|פיקוח|TSA)[^A-Za-z0-9]*([A-Za-z0-9]+)\s*$/i);
+      const gate = (gateM && !/^TSA$/i.test(gateM[1])) ? ` ${gateM[1]}` : '';
+      role = `מפקח/ת TSA${gate}`;
+    }
+    else if (/^ט['׳]\s*ר["״]?צ$|^טרייני\s*ר["״]?צ$/i.test(parenContent)) role = 'טריינ י ר״צ';
+    else if (/טרייני\s*ר|^טרייני$/i.test(parenContent))      role = 'טריינ י ר״צ';
+    else if (/ר["״׳']?צ\s*1/i.test(parenContent))            role = 'ר״צ 1';
+    else if (/ר["״׳']?צ\s*2/i.test(parenContent))            role = 'ר״צ 2';
+    else if (/^שומרת$/.test(parenContent))                    role = 'שומרת';
+    else if (/^שומר$/.test(parenContent))                     role = 'שומר';
+    else role = 'ר״צ';
+  }
+
+  // שומר/שומרת also via quotes or plain text
+  if (quoteContent) {
+    if (/שומרת/.test(quoteContent)) role = 'שומרת';
+    else if (/שומר/.test(quoteContent)) role = 'שומר';
+  }
+  // detect שומר/שומרת only in the NAME part (before the dash), not in the note
+  if (!quoteContent && !parenContent) {
+    // Extract name part only (before first dash)
+    const nameOnly = text.split(/\s*[-–]\s*/)[0] || '';
+    if (/שומרת/.test(nameOnly)) role = 'שומרת';
+    else if (/שומר/.test(nameOnly)) role = 'שומר';
+  }
+
+  let clean = text
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/\s*[""״][^""״]*[""״]/g, '');
+  const dashM = clean.match(/^(.*?)\s*[-–]\s*(.+)$/s);
+  let name, note = '';
+  if (dashM) {
+    name = dashM[1].trim();
+    note = dashM[2].trim().replace(/\*/g, '').trim();
+  } else {
+    name = clean.trim();
+  }
+  name = name.replace(/\s+/g, ' ').replace(/\*/g, '').trim();
+  if (!name || name.length < 2) return null;
+  return { name, role, note, marker: markerContent };
+}
+
+function parseAndRender(rows) {
+  document.getElementById('errorMsg').style.display = 'none';
+  const headerRow = findHeaderRow(rows);
+  if (headerRow === -1) { showError('לא נמצאה שורת כותרת בגיליון'); return; }
+
+  const headers    = rows[headerRow].map(c => String(c).trim());
+  const COL_FLIGHT      = headers.findIndex(h => h.includes('טיסה'));
+  const COL_RC          = headers.findIndex(h => /ר.{0,2}צ/.test(h) && !h.includes('טיסה'));
+  const COL_CREW        = headers.findIndex(h => h.includes('דייל') || h.includes('דיילים'));
+  const COL_TIME        = headers.findIndex(h => h.includes('שעה'));
+  // Shift columns: one before RC, one before Crew
+  const COL_SHIFT_CREW  = COL_CREW > 0 ? COL_CREW - 1 : -1;
+  if (COL_FLIGHT === -1) { showError('לא נמצאה עמודת טיסה'); return; }
+
+  const flightTimes = {}; // flightNum -> { depart, boarding, boardingMinus10, date }
+  const sheetDate = findSheetDate(rows);
+  const nextDate  = new Date(sheetDate); nextDate.setDate(nextDate.getDate() + 1);
+  const peopleMap = {}, peopleOrder = [];
+
+  function addEntry(name, entry, marker, shiftEnd) {
+    if (!peopleMap[name]) { peopleMap[name] = []; peopleOrder.push(name); }
+    if (!peopleMap[name].some(e => e.flightNum === entry.flightNum))
+      peopleMap[name].push(entry);
+    if (marker && !peopleMap[name]._marker) peopleMap[name]._marker = marker;
+    // Store shift end time (last found wins — most accurate)
+    if (shiftEnd !== null && shiftEnd !== undefined) peopleMap[name]._shiftEnd = shiftEnd;
+  }
+
+  let currentFlight = null;
+  for (let i = headerRow + 1; i < rows.length; i++) {
+    const row = rows[i];
+    const fc  = String(row[COL_FLIGHT] || '').trim();
+    if (/LY\s*\d+/i.test(fc)) {
+      currentFlight = fc.replace(/\s+/g, ' ').trim();
+      // Parse time from שעה column: "22:55 (22:00)" → depart=22:55, boarding=22:00
+      if (COL_TIME >= 0 && row[COL_TIME]) {
+        const timeStr = String(row[COL_TIME]).trim();
+        const departM   = timeStr.match(/(\d{1,2}):(\d{2})/);
+        const boardingM = timeStr.match(/\((\d{1,2}):(\d{2})\)/);
+        if (departM && boardingM) {
+          let depart   = parseInt(departM[1])  * 60 + parseInt(departM[2]);
+          let boarding = parseInt(boardingM[1]) * 60 + parseInt(boardingM[2]);
+          // Rule: boarding before midnight (boarding < 1440 and hour < 24 naturally)
+          // boarding >= 0 and < some threshold means same day as sheet date
+          // If boarding hour is 0-11 it's NEXT day (after midnight)
+          const boardingHour = parseInt(boardingM[1]);
+          const flightDate = boardingHour < 12 ? nextDate : sheetDate;
+          // For timeline: convert to absolute minutes from start of sheetDate
+          // sheetDate flights: raw minutes (0-1439)
+          // nextDate flights: raw minutes + 1440
+          if (boardingHour < 12) {
+            boarding += 1440;
+            depart   += 1440;
+          }
+          const bMinus10 = boarding - 10;
+          flightTimes[currentFlight] = { depart, boarding, boardingMinus10: bMinus10, date: flightDate };
+        }
+      }
+    }
+    if (!currentFlight) continue;
+    if (COL_RC >= 0 && row[COL_RC]) {
+      const p = parseCell(row[COL_RC], true);
+      if (p) addEntry(p.name, { flightNum: currentFlight, role: p.role, note: p.note }, p.marker);
+    }
+    if (COL_CREW >= 0 && row[COL_CREW]) {
+      const p = parseCell(row[COL_CREW], false);
+      if (p) {
+        // Extract shift end time from the shift column (format "02:00-11:00")
+        let shiftEnd = null;
+        if (COL_SHIFT_CREW >= 0 && row[COL_SHIFT_CREW]) {
+          const shiftStr = String(row[COL_SHIFT_CREW]).trim();
+          const shiftM = shiftStr.match(/\d{1,2}:\d{2}[-–](\d{1,2}):(\d{2})/);
+          if (shiftM) {
+            shiftEnd = parseInt(shiftM[1]) * 60 + parseInt(shiftM[2]);
+          }
+        }
+        addEntry(p.name, { flightNum: currentFlight, role: p.role, note: p.note }, p.marker, shiftEnd);
+      }
+    }
+  }
+
+  allPeople = peopleOrder.map(name => ({ name, entries: peopleMap[name], marker: peopleMap[name]._marker || '', shiftEnd: peopleMap[name]._shiftEnd || null }));
+  allFlightTimes = flightTimes;
+  displayedPeople = allPeople;
+  renderCards(allPeople);
+}
+
+const NOTE_KEYWORDS = /הפסקה|חזרה|הביתה|רענון|עזרה|המשך יבוא/;
+const INLINE_KEYWORDS = /באיחור|בזמן/;
+
+function flightDisplay(flightNum) {
+  // Remove "LY " prefix, keep number only
+  return flightNum.replace(/^LY\s*/i, '').trim();
+}
+
+function buildMessage(person, peopleList) {
+  const lines = [`שלום ${person.name} 👋`];
+
+  // Pre-compute inline suffixes: if a note contains "NUMBER באיחור/בזמן",
+  // attach that keyword to the matching flight entry
+  const inlineSuffixMap = {}; // flightNum -> suffix string
+  for (const e of person.entries) {
+    if (!e.note || !INLINE_KEYWORDS.test(e.note)) continue;
+    // Find flight number in note + inline keyword
+    // e.g. "09 באיחור" → attach "באיחור" to flight 09
+    const m = e.note.match(/(\d+)\s*(באיחור|בזמן)/);
+    if (m) {
+      const targetNum = parseInt(m[1], 10);
+      const keyword   = m[2];
+      // Find matching entry
+      const target = person.entries.find(pe =>
+        parseInt(flightDisplay(pe.flightNum), 10) === targetNum
+      );
+      if (target) {
+        inlineSuffixMap[target.flightNum] = (inlineSuffixMap[target.flightNum] || '') + ' - ' + keyword;
+      }
+    } else {
+      // No flight number — inline keyword belongs to current entry
+      const keywords = e.note.match(/באיחור|בזמן/g);
+      if (keywords) {
+        inlineSuffixMap[e.flightNum] = (inlineSuffixMap[e.flightNum] || '') + ' - ' + keywords.join(', ');
+      }
+    }
+  }
+
+  for (const e of person.entries) {
+    let roleLabel = e.role;
+    // If trainee RC, append the RC's name for this flight
+    if (/טריינ/i.test(e.role) && peopleList) {
+      const rc = peopleList.find(p =>
+        p.name !== person.name &&
+        p.entries.some(pe => pe.flightNum === e.flightNum && pe.role === 'ר״צ')
+      );
+      if (rc) roleLabel += ` (ר״צ: ${rc.name})`;
+    }
+    // If ר״צ 1, append ר״צ 2 name and vice versa
+    if (e.role === 'ר״צ 1' && peopleList) {
+      const partner = peopleList.find(p =>
+        p.name !== person.name &&
+        p.entries.some(pe => pe.flightNum === e.flightNum && pe.role === 'ר״צ 2')
+      );
+      if (partner) roleLabel += ` (ר״צ 2: ${partner.name})`;
+    }
+    if (e.role === 'ר״צ 2' && peopleList) {
+      const partner = peopleList.find(p =>
+        p.name !== person.name &&
+        p.entries.some(pe => pe.flightNum === e.flightNum && pe.role === 'ר״צ 1')
+      );
+      if (partner) roleLabel += ` (ר״צ 1: ${partner.name})`;
+    }
+    const suffix = inlineSuffixMap[e.flightNum] || '';
+    lines.push(`✈️ ${flightDisplay(e.flightNum)} - ${roleLabel}${suffix}`);
+    if (e.note && NOTE_KEYWORDS.test(e.note)) {
+      // Extract only the action keyword words, ignoring flight numbers and roles
+      // Works with or without commas
+      // e.g. "הפסקה, שומר 07" → "הפסקה"
+      // e.g. "עזרה, רענון, 347 ר״צ" → "עזרה, רענון"
+      // e.g. "הפסקה ו חזרה" → "הפסקה ו חזרה"
+      // e.g. "עזרה והביתה" → "עזרה והביתה"
+      // Strategy: split by comma or space-digit, keep only segments that contain keywords
+      const segments = e.note.split(/,|(?=\s*\d)/)
+        .map(s => s.trim())
+        .filter(s => NOTE_KEYWORDS.test(s));
+      const actionOnly = segments.join(', ').replace(/,\s*$/, '').trim();
+      if (actionOnly) lines.push(actionOnly);
+    }
+  }
+  // Check if crew member needs "מחכים לך בדלפקים" message
+  // Conditions:
+  // - Role is דייל (not RC, coordinator, guard, TSA)
+  // - Last note does NOT contain: המשך יבוא / הביתה / עזרה
+  // - Gap between last flight depart and shift end > 40 min
+  const allRoles = person.entries.map(e => e.role);
+  const isDailyOnly = allRoles.every(r => r === 'דייל' || /שומר/.test(r));
+  if (isDailyOnly && person.shiftEnd !== null) {
+    const lastEntry = person.entries[person.entries.length - 1];
+    const lastNote  = lastEntry ? (lastEntry.note || '') : '';
+    const hasEndKeyword = /המשך יבוא|הביתה|עזרה/.test(lastNote);
+    if (!hasEndKeyword) {
+      const lastFt = allFlightTimes[lastEntry.flightNum];
+      if (lastFt) {
+        // depart may be 1440+ for post-midnight flights, normalize shiftEnd similarly
+        let shiftEndAbs = person.shiftEnd;
+        if (shiftEndAbs < (lastFt.depart % 1440) - 30) shiftEndAbs += 1440;
+        const gap = shiftEndAbs - (lastFt.depart % 1440);
+        if (gap > 40) {
+          const returnMins = (lastFt.depart % 1440) + 20;
+          const hh = String(Math.floor(returnMins / 60) % 24).padStart(2, '0');
+          const mm = String(returnMins % 60).padStart(2, '0');
+          lines.push(`מחכים לך בדלפקים בשעה ${hh}:${mm} 🛬`);
+        }
+      }
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function getPrimaryRole(entries) {
+  for (const e of entries) { if (e.role !== 'דייל') return e.role; }
+  return 'דייל';
+}
+function getBadgeClass(role) {
+  if (/ר״צ/.test(role) && !/טריינ/.test(role)) return 'badge-rc';
+  if (/טריינ/.test(role))  return 'badge-trainee-rc';
+  if (/מתאם/.test(role))   return 'badge-coordinator';
+  if (/שומר/.test(role))   return 'badge-guard';
+  if (/TSA/.test(role))    return 'badge-tsa';
+  return 'badge-crew';
+}
+
+function renderCards(people) {
+  const grid = document.getElementById('cardsGrid');
+  if (!people.length) {
+    grid.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><p>לא נמצאו תוצאות</p></div>';
+  } else {
+    grid.innerHTML = people.map((person, idx) => {
+      const pr = getPrimaryRole(person.entries);
+      const bc = getBadgeClass(pr);
+      const entryRows = person.entries.map(e => {
+        const noteRow = (e.note && NOTE_KEYWORDS.test(e.note))
+          ? `<div class="note-row">↳ ${e.note}</div>` : '';
+        const internalNote = e.note && !NOTE_KEYWORDS.test(e.note)
+          ? `<span class="entry-note"> · ${e.note}</span>` : '';
+        return `<div class="entry-row">
+          <span class="flight-pill">${e.flightNum}</span>
+          <span class="entry-role">${e.role}${internalNote}</span>
+        </div>${noteRow}`;
+      }).join('');
+
+      const markerLabel = person.marker ? `<span style="font-size:.65rem;background:rgba(255,255,255,0.18);color:white;padding:2px 7px;border-radius:12px;margin-right:5px;font-weight:600;">${person.marker}</span>` : '';
+      return `<div class="card">
+        <div class="card-header">
+          <span class="card-name">${person.name}</span>
+          <div style="display:flex;align-items:center;gap:4px;">${markerLabel}<span class="badge ${bc}">${pr}</span></div>
+        </div>
+        <div class="card-body">
+          ${entryRows}
+          <div class="msg-preview" id="preview-${idx}"></div>
+          <textarea class="msg-editor" id="editor-${idx}" spellcheck="false"></textarea>
+
+```
+    </div>
+    <div class="card-footer">
+      <button class="btn btn-green btn-sm" onclick="copyMsg(${idx})">📋 העתק</button>
+      <button class="btn btn-outline btn-sm" onclick="togglePreview(${idx})">👁 תצוגה</button>
+      <button class="btn btn-outline btn-sm" onclick="toggleEdit(${idx})">✏️ ערוך</button>
+      <button class="btn btn-outline btn-sm" onclick="resetMsg(${idx})" id="reset-${idx}" style="display:none">↩️ אפס</button>
+    </div>
+  </div>`;
+}).join('');
+```
+
+}
+
+const total  = allPeople.length;
+const rcs      = allPeople.filter(p => p.entries.some(e => /^ר״צ/.test(e.role) && !/טריינ/.test(e.role))).length;
+const trainees = allPeople.filter(p => p.entries.some(e => /טריינ/.test(e.role))).length;
+const crews    = allPeople.filter(p => p.entries.every(e => e.role === ‘דייל’)).length;
+const coords   = allPeople.filter(p => p.entries.some(e => /מתאם/.test(e.role))).length;
+document.getElementById(‘statsBar’).innerHTML = ` <div class="stat"><div class="stat-num">${total}</div><div class="stat-label">סה"כ אנשים</div></div> <div class="stat"><div class="stat-num">${rcs}</div><div class="stat-label">ראשי צוות</div></div> <div class="stat"><div class="stat-num">${trainees}</div><div class="stat-label">טריינ י ר״צ</div></div> <div class="stat"><div class="stat-num">${crews}</div><div class="stat-label">דיילים</div></div> <div class="stat"><div class="stat-num">${coords}</div><div class="stat-label">מתאמי תורים</div></div>`;
+document.getElementById(‘results’).style.display = ‘block’;
+}
+
+let displayedPeople = [];
+
+function filterCards() {
+const q = document.getElementById(‘searchInput’).value.trim();
+displayedPeople = q ? allPeople.filter(p => p.name.includes(q)) : allPeople;
+renderCards(displayedPeople);
+}
+
+function togglePreview(idx) {
+const el = document.getElementById(`preview-${idx}`);
+if (el.style.display === ‘block’) { el.style.display = ‘none’; return; }
+const editor = document.getElementById(`editor-${idx}`);
+el.textContent = (editor && editor.style.display === ‘block’ && editor.value.trim())
+? editor.value : buildMessage(displayedPeople[idx], allPeople);
+el.style.display = ‘block’;
+}
+
+function toggleEdit(idx) {
+const editor = document.getElementById(`editor-${idx}`);
+const resetBtn = document.getElementById(`reset-${idx}`);
+if (editor.style.display === ‘block’) {
+editor.style.display = ‘none’;
+resetBtn.style.display = ‘none’;
+return;
+}
+if (!editor.dataset.populated) {
+editor.value = buildMessage(displayedPeople[idx], allPeople);
+editor.dataset.populated = ‘1’;
+}
+editor.style.display = ‘block’;
+resetBtn.style.display = ‘inline-flex’;
+editor.style.height = ‘auto’;
+editor.style.height = editor.scrollHeight + ‘px’;
+editor.focus();
+}
+
+function resetMsg(idx) {
+const editor = document.getElementById(`editor-${idx}`);
+editor.value = buildMessage(displayedPeople[idx], allPeople);
+editor.style.height = ‘auto’;
+editor.style.height = editor.scrollHeight + ‘px’;
+}
+
+function copyToClipboard(text, msg) {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+} else { fallbackCopy(text, msg); }
+}
+function fallbackCopy(text, msg) {
+const ta = document.createElement(‘textarea’);
+ta.value = text;
+ta.style.cssText = ‘position:fixed;top:0;left:0;opacity:0;font-size:16px’;
+document.body.appendChild(ta); ta.focus(); ta.select();
+try { document.execCommand(‘copy’); showToast(msg); } catch(e) { showToast(‘שגיאה בהעתקה’); }
+document.body.removeChild(ta);
+}
+function copyMsg(idx) {
+const editor = document.getElementById(`editor-${idx}`);
+const text = (editor && editor.style.display === ‘block’ && editor.value.trim())
+? editor.value : buildMessage(displayedPeople[idx], allPeople);
+copyToClipboard(text, ‘הועתק ✓’);
+}
+function copyAll() {
+const all = allPeople.map((p, idx) => {
+const editor = document.getElementById(`editor-${idx}`);
+return (editor && editor.style.display === ‘block’ && editor.value.trim())
+? editor.value : buildMessage(p, allPeople);
+}).join(’\n\n—\n\n’);
+copyToClipboard(all, ‘הכל הועתק ✓’);
+}
+
+// ── Stats / Timeline ─────────────────────────────────────────────────────
+
+const FLIGHT_COLORS = [
+‘#003399’,’#0055cc’,’#0077ee’,’#2299ff’,’#44aaff’,
+‘#1a6b38’,’#c8a84b’,’#8b1a4a’,’#5533aa’,’#cc5500’
+];
+
+function toMinutes(h, m) { return h * 60 + m; }
+
+function getNowMinutes() {
+const now = new Date();
+return now.getHours() * 60 + now.getMinutes();
+}
+
+function formatTime(mins, sheetDateStr) {
+const m = ((mins % 1440) + 1440) % 1440;
+return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+}
+
+function formatTimeWithDate(mins, sheetDate) {
+const timeStr = formatTime(mins);
+if (mins >= 1440 && sheetDate) {
+const d = new Date(sheetDate);
+d.setDate(d.getDate() + 1);
+return `${timeStr} (${d.getDate().toString().padStart(2,'0')}.${(d.getMonth()+1).toString().padStart(2,'0')})`;
+}
+if (sheetDate) {
+return `${timeStr} (${sheetDate.getDate().toString().padStart(2,'0')}.${(sheetDate.getMonth()+1).toString().padStart(2,'0')})`;
+}
+return timeStr;
+}
+
+function isFlightActive(ft, nowMins) {
+if (!ft) return false;
+const start = ft.boardingMinus10;
+const end   = ft.depart;
+// Times may exceed 1440 if after midnight (e.g. 1500 = 00:60 next day)
+// nowMins is always 0-1439, so also check nowMins + 1440 for post-midnight flights
+return (nowMins >= start && nowMins <= end) ||
+(nowMins + 1440 >= start && nowMins + 1440 <= end);
+}
+
+function openStats() {
+document.getElementById(‘statsModal’).style.display = ‘block’;
+renderTimeline();
+if (clockInterval) clearInterval(clockInterval);
+clockInterval = setInterval(renderTimeline, 30000); // update every 30s
+}
+
+function closeStats() {
+document.getElementById(‘statsModal’).style.display = ‘none’;
+if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
+}
+
+function renderTimeline() {
+const nowMins = getNowMinutes();
+const now = new Date();
+document.getElementById(‘clockDisplay’).textContent =
+now.toLocaleTimeString(‘he-IL’, { hour:‘2-digit’, minute:‘2-digit’, second:‘2-digit’ });
+
+// Build flight list with times and crew counts
+const flights = [];
+const seen = new Set();
+for (const person of allPeople) {
+for (const entry of person.entries) {
+if (!seen.has(entry.flightNum)) {
+seen.add(entry.flightNum);
+const ft = allFlightTimes[entry.flightNum];
+const flightPeople = allPeople.filter(p => p.entries.some(e => e.flightNum === entry.flightNum));
+const crew    = flightPeople.length;
+const rcCount = flightPeople.filter(p => p.entries.some(e => e.flightNum === entry.flightNum && /^ר״צ/.test(e.role) && !/טריינ/.test(e.role))).length;
+const coordCount = flightPeople.filter(p => p.entries.some(e => e.flightNum === entry.flightNum && /מתאם/.test(e.role))).length;
+const crewCount = flightPeople.filter(p => p.entries.some(e => e.flightNum === entry.flightNum && e.role === ‘דייל’)).length;
+flights.push({ flightNum: entry.flightNum, ft, crew, rcCount, coordCount, crewCount });
+}
+}
+}
+
+// Sort by depart time (handle midnight)
+flights.sort((a, b) => {
+const at = a.ft ? a.ft.depart : 9999;
+const bt = b.ft ? b.ft.depart : 9999;
+return at - bt;
+});
+
+// Count active now
+const activeFlights = flights.filter(f => isFlightActive(f.ft, nowMins));
+const activeCrew = activeFlights.reduce((sum, f) => sum + f.crew, 0);
+document.getElementById(‘activeNow’).textContent =
+activeFlights.length > 0
+? `${activeFlights.length} טיסות, ${activeCrew} אנשי צוות`
+: ‘אין טיסות פעילות כרגע’;
+
+// Build timeline cards
+const container = document.getElementById(‘timelineContent’);
+
+let html = ‘<div style="display:flex;flex-direction:column;gap:12px;">’;
+
+// Time axis — use absolute minutes from parser (post-midnight = 1440+)
+let minT = Infinity, maxT = -Infinity;
+for (const f of flights) {
+if (!f.ft) continue;
+// boardingMinus10 and depart are already absolute (may exceed 1440)
+if (f.ft.boardingMinus10 < minT) minT = f.ft.boardingMinus10;
+if (f.ft.depart > maxT) maxT = f.ft.depart;
+}
+if (!isFinite(minT)) { minT = 0; maxT = 1440; }
+minT = minT - 30;
+maxT = maxT + 30;
+const range = maxT - minT || 1;
+
+// Current time marker — if nowMins is before minT mod 1440, try +1440
+let nowDisplay = nowMins;
+if (nowDisplay < minT % 1440 && nowDisplay + 1440 >= minT) nowDisplay += 1440;
+// shift to absolute scale
+if (nowDisplay < minT && nowDisplay + 1440 <= maxT) nowDisplay += 1440;
+const nowPct = ((nowDisplay - minT) / range) * 100;
+
+// Time labels — two rows: date on top when crossing midnight, time below
+const labelStep = 60;
+// Find the sheet date from any flight
+const anyFt = flights.find(f => f.ft && f.ft.date);
+const sDate = anyFt ? anyFt.ft.date : null;
+
+let labelHtml = ‘<div style="position:relative;height:36px;margin-bottom:6px;">’;
+for (let t = Math.ceil(minT/60)*60; t <= maxT; t += labelStep) {
+const pct = ((t - minT) / range) * 100;
+const timeStr = formatTime(t);
+// Show date label when t crosses midnight (t % 1440 == 0 and t > 0)
+let dateLabel = ‘’;
+if (t % 1440 === 0 && t > 0 && sDate) {
+const d = new Date(sDate); d.setDate(d.getDate() + Math.floor(t/1440));
+dateLabel = `<div style="font-size:0.6rem;color:#003399;font-weight:800;">${d.getDate().toString().padStart(2,'0')}.${(d.getMonth()+1).toString().padStart(2,'0')}</div>`;
+}
+labelHtml += `<span style="position:absolute;left:${pct}%;transform:translateX(-50%);text-align:center;"> ${dateLabel}<span style="font-size:0.7rem;color:#5566aa;font-weight:600;">${timeStr}</span> </span>`;
+}
+labelHtml += ‘</div>’;
+html += labelHtml;
+
+// Flight bars
+flights.forEach((f, i) => {
+const color = FLIGHT_COLORS[i % FLIGHT_COLORS.length];
+const active = isFlightActive(f.ft, nowMins);
+const num = flightDisplay(f.flightNum);
+
+```
+let barHtml = '';
+if (f.ft) {
+  const s = f.ft.boardingMinus10; // already absolute
+  const e = f.ft.depart;          // already absolute
+  const sPct = ((s - minT) / range) * 100;
+  const wPct = ((e - s) / range) * 100;
+
+  barHtml = `
+    <div style="position:relative;">
+      <!-- time label above bar -->
+      <div dir="ltr" style="position:absolute;left:${sPct}%;transform:translateX(-2px);bottom:100%;margin-bottom:2px;font-size:0.65rem;font-weight:700;color:${color};white-space:nowrap;opacity:${active?1:0.55};">${formatTime(f.ft.boarding)} → ${formatTime(f.ft.depart)}</div>
+      <!-- bar track -->
+      <div style="position:relative;height:28px;">
+        <div style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:2px;background:#e8f0ff;"></div>
+        <!-- active segment -->
+        <div style="position:absolute;left:${sPct}%;width:${wPct}%;top:50%;transform:translateY(-50%);height:28px;background:${color};border-radius:6px;opacity:${active?1:0.45};"></div>
+        <!-- boarding marker -->
+        <div style="position:absolute;left:${sPct}%;top:0;width:3px;height:100%;background:${color};opacity:0.6;border-radius:2px;"></div>
+      </div>
+    </div>`;
+} else {
+  barHtml = '<div style="height:36px;display:flex;align-items:center;"><span style="color:#aab;font-size:0.75rem;">אין נתוני שעה</span></div>';
+}
+
+html += `
+  <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:${active?'#f0f5ff':'#fafbff'};border:1.5px solid ${active?color:'#e0e8f8'};">
+    <!-- flight label -->
+    <div style="min-width:52px;text-align:center;">
+      <div style="background:${color};color:white;font-size:0.78rem;font-weight:800;padding:3px 8px;border-radius:6px;opacity:${active?1:0.55};">${num}</div>
+    </div>
+    <!-- crew count -->
+    <div style="min-width:58px;text-align:center;">
+      <div style="font-size:1.3rem;font-weight:900;color:${color};opacity:${active?1:0.55};">${f.crew}</div>
+      <div style="font-size:0.58rem;color:#8899bb;line-height:1.5;">
+        ${f.rcCount ? `<div>ר״צ: ${f.rcCount}</div>` : ''}
+        ${f.coordCount ? `<div>מתאם: ${f.coordCount}</div>` : ''}
+        ${f.crewCount ? `<div>דיילים: ${f.crewCount}</div>` : ''}
+      </div>
+    </div>
+    <!-- bar -->
+    <div style="flex:1;">${barHtml}</div>
+    <!-- status -->
+    <div style="min-width:52px;text-align:center;">
+      ${active
+        ? `<span style="background:#e0f4ea;color:#1a6b38;font-size:0.7rem;font-weight:700;padding:3px 8px;border-radius:12px;">פעיל</span>`
+        : `<span style="background:#f0f2f8;color:#8899bb;font-size:0.7rem;padding:3px 8px;border-radius:12px;">ממתין</span>`
+      }
+    </div>
+  </div>`;
+```
+
+});
+
+// Now line
+if (nowPct >= 0 && nowPct <= 100) {
+html += `<div style="position:relative;text-align:center;margin-top:4px;"> <span style="background:#003399;color:white;font-size:0.72rem;padding:2px 10px;border-radius:10px;">עכשיו ${formatTime(nowMins)}</span> </div>`;
+}
+
+html += ‘</div>’;
+container.innerHTML = html;
+}
+
+function showToast(msg) {
+const t = document.getElementById(‘toast’);
+t.textContent = msg; t.classList.add(‘show’);
+setTimeout(() => t.classList.remove(‘show’), 2000);
+}
+</script>
+
+<!-- Stats Modal -->
+
+<div id="statsModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,26,92,0.7);overflow-y:auto;">
+  <div style="max-width:900px;margin:24px auto;padding:0 12px 40px;">
+    <div style="background:white;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(0,26,92,0.3);">
+      <!-- modal header -->
+      <div style="background:linear-gradient(135deg,#001a5c,#003399);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="color:white;font-size:1.2rem;font-weight:800;">📊 מצב טיסות בזמן אמת</div>
+          <div style="color:rgba(255,255,255,0.7);font-size:0.82rem;margin-top:3px;" id="clockDisplay"></div>
+        </div>
+        <button onclick="closeStats()" style="background:rgba(255,255,255,0.15);border:none;color:white;font-size:1.4rem;width:36px;height:36px;border-radius:50%;cursor:pointer;font-family:Heebo,sans-serif;">✕</button>
+      </div>
+      <!-- active now banner -->
+      <div style="background:#e8f0ff;padding:14px 24px;border-bottom:1px solid #b8caf0;">
+        <span style="font-size:0.85rem;color:#5566aa;font-weight:500;">עכשיו פעיל: </span>
+        <span id="activeNow" style="font-size:1rem;font-weight:800;color:#003399;"></span>
+      </div>
+      <!-- timeline -->
+      <div style="padding:20px 24px;overflow-x:auto;">
+        <div id="timelineContent"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
